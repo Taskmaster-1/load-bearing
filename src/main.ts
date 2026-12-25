@@ -2,7 +2,9 @@ import '@fontsource-variable/geist'
 import './style.css'
 import { canRecord, Clip } from './clip'
 import { Engine } from './engine'
+import { repoName } from './github'
 import { Graph, type Repo } from './graph'
+import type { Reply } from './map.worker'
 import { plan } from './layout'
 import { Stage } from './stage'
 
@@ -11,16 +13,56 @@ const number = (n: number) => n.toLocaleString('en')
 const url = (file: string) => new URL(file, document.baseURI).href
 const percent = (x: number) => `${(x * 100).toFixed(1)}%`
 
-async function start() {
+const OPENCODE = 'anomalyco/opencode'
+/** The box for pasting a repo. Shown under every city, and when something went wrong. */
+const TRY = `<form id="try"><label for="repo">Try your own project</label><div><input id="repo" placeholder="github.com/owner/name" autocomplete="off" autocapitalize="off" spellcheck="false"><button>Go</button></div><small id="hint">Any public JavaScript or TypeScript repo</small></form>`
+function wireTry() {
+  $('try').onsubmit = (e) => {
+    e.preventDefault()
+    const name = repoName($<HTMLInputElement>('repo').value)
+    if (name) location.href = `${location.pathname}?repo=${name}`
+    else { $('hint').textContent = 'Paste a link like github.com/owner/name'; $('hint').className = 'off' }
+  }
+}
+
+function fromGitHub(name: string): Promise<Repo> {
+  const panel = $('panel')
+  panel.innerHTML = '<h1></h1><progress></progress><p id="say">Asking GitHub for the list of files</p>'
+  panel.querySelector('h1')!.textContent = `Building ${name.split('/')[1]}`
+  const bar = panel.querySelector('progress')!
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./map.worker.ts', import.meta.url), { type: 'module' })
+    worker.onerror = () => reject(new Error('The part that reads the code stopped working.'))
+    worker.onmessage = (e: MessageEvent<Reply>) => {
+      const r = e.data
+      if ('total' in r) { bar.max = r.total; bar.value = r.done; $('say').textContent = r.done < r.total ? `Reading ${number(r.done)} of ${number(r.total)} files` : 'Working out who needs what'; return }
+      worker.terminate()
+      if ('repo' in r) resolve(r.repo); else reject(new Error(r.error))
+    }
+    worker.postMessage(name)
+  })
+}
+async function load(): Promise<Repo> {
+  const asked = new URLSearchParams(location.search).get('repo'), name = asked === null ? OPENCODE : repoName(asked)
+  if (!name) throw new Error(`“${asked}” is not a GitHub repo.`)
+  if (name.toLowerCase() !== OPENCODE) return fromGitHub(name)
   const response = await fetch(url('opencode.json'))
   if (!response.ok) throw new Error(`Could not load the map of opencode (${response.status}).`)
-  const graph = new Graph(await response.json() as Repo), { repo } = graph
+  return await response.json() as Repo
+}
+
+async function start() {
+  const graph = new Graph(await load()), { repo } = graph
   const { plots, districts, size } = plan(repo)
   const engine = await Engine.open(url('collapse.wasm'), graph, plots, innerWidth < 760 ? 40000 : 90000)
   const canvas = $<HTMLCanvasElement>('stage')
   const stage = new Stage(canvas, engine, size, districts)
   const short = repo.repo.split('/')[1], fragile = graph.smallest()
-  const base = (i: number) => repo.files[i].split('/').pop()!
+  /** A file's name, with its folder when the name alone says nothing. */
+  const base = (i: number) => {
+    const parts = repo.files[i].split('/'), name = parts.pop()!, folder = parts.filter((p) => p !== 'src').pop()
+    return /^(index|mod|main)\./.test(name) && folder ? `${folder}/${name}` : name
+  }
   const lines = (i: number) => `${number(repo.lines[i])} ${repo.lines[i] === 1 ? 'line' : 'lines'}`
 
   let knocked = -1, shown = -1, wait = 0, done = false
@@ -31,14 +73,15 @@ async function start() {
   function intro() {
     stage.mark(fragile, graph.falls(fragile))
     stage.dim(false)
-    panel.innerHTML = `<h1></h1><p id="say"></p><button class="big" id="go"></button><h2>Worst files to lose</h2><ol id="worst"></ol><p class="fine"></p>`
-    text('h1', `One small file is holding up ${short}`)
+    panel.innerHTML = `<h1></h1><p id="say"></p><button class="big" id="go"></button>${TRY}<h2>Worst files to lose</h2><ol id="worst"></ol><p class="fine"></p>`
+    wireTry()
+    text('h1', graph.share(fragile) >= 0.1 && repo.lines[fragile] <= 60 ? `One small file is holding up ${short}` : `What is holding up ${short}?`)
     text('#say', `Every tower is a file in ${repo.repo}. Take one away, and every file that needs it falls too.`)
     text('#go', `Knock out ${base(fragile)}`)
     $('go').insertAdjacentHTML('beforeend', `<small>${lines(fragile)} long. It’s under the beam.</small>`)
     $('go').onclick = () => knock(fragile)
     list()
-    text('.fine', `${number(graph.n)} source files at commit ${repo.commit}. Tests, type-only imports and imports that load on demand are left out.`)
+    text('.fine', `${number(graph.n)} source files at commit ${repo.commit}. Tests, type-only imports and imports that load on demand are left out. Not connected to the ${short} team.`)
   }
   function list() {
     $('worst').innerHTML = graph.worst(5).map((i) => `<li><button data-file="${i}"><span></span><b>${percent(graph.share(i))}</b></button></li>`).join('')
@@ -174,7 +217,7 @@ async function start() {
     }
     if (clip) {
       const fell = Math.max(0, shown)
-      clip.frame({ title: `I deleted one ${repo.lines[knocked]}-line file from ${short}`, count: number(fell), label: `other files fell with it${done ? `. That is ${percent(graph.share(knocked))} of ${short}.` : ''}`, small: repo.files[knocked] })
+      clip.frame({ title: `I deleted one ${number(repo.lines[knocked])}-line file from ${short}`, count: number(fell), label: `other files fell with it${done ? `. That is ${percent(graph.share(knocked))} of ${short}.` : ''}`, small: repo.files[knocked] })
       if (done && (tail -= dt) <= 0) void save(clip)
     }
     requestAnimationFrame(frame)
@@ -187,6 +230,7 @@ async function start() {
 }
 
 start().catch((e: Error) => {
-  $('panel').innerHTML = '<h1>The city could not start</h1><p></p>'
-  $('panel').querySelector('p')!.textContent = `${e.message} It needs a browser with WebGL 2 and WebAssembly.`
+  $('panel').innerHTML = `<h1>That didn’t work</h1><p></p>${TRY}<a class="link" href="./">Go to the opencode city</a>`
+  $('panel').querySelector('p')!.textContent = /WebGL|WebAssembly/.test(e.message) ? 'This needs a browser with WebGL 2 and WebAssembly.' : e.message
+  wireTry()
 })

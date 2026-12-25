@@ -39,7 +39,7 @@ export type District = Box & { name: string; files: number }
 
 /** Lays a repo out as a city: packages are districts, folders are blocks, and files are towers. */
 export function plan(repo: Repo): { plots: Plot[]; districts: District[]; size: number } {
-  const size = Math.sqrt(repo.files.length) * 1.75
+  const size = Math.max(9, Math.sqrt(repo.files.length) * 1.75)
   const plots: Plot[] = [], districts: District[] = []
   const parts = repo.files.map((f) => f.split('/'))
   const deep = parts.filter((p) => p.length > 2).length > parts.length / 2 ? 2 : 1
@@ -57,7 +57,7 @@ export function plan(repo: Repo): { plots: Plot[]; districts: District[]; size: 
         const wide = inner.w / inRow
         plots[i] = {
           x: inner.x + ((j % across) + 0.5) * wide, z: inner.z + (row + 0.5) * cd,
-          w: Math.min(1.5, Math.min(wide, cw * 1.6) * 0.8), d: Math.min(1.5, cd * 0.8),
+          w: Math.min(1.5, Math.min(wide, cw * 1.6, cd * 1.8) * 0.8), d: Math.min(1.5, cd * 0.8, wide * 1.45),
           h: Math.max(0.35, Math.min(13, Math.sqrt(repo.lines[i]) * 0.24)),
         }
       })

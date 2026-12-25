@@ -56,6 +56,37 @@ const checks = {
     await page.getByRole('heading', { name: 'schema.ts is gone' }).waitFor()
     return page
   },
+  async 'pasting a repo builds its city'() {
+    const page = await open('?test')
+    // Stands in for GitHub, so this check never depends on it.
+    const files = {
+      'package.json': '{"name":"toy"}',
+      'src/id.ts': 'export const id = 1',
+      'src/user.ts': "import { id } from './id'\nexport const user = id",
+      'src/app.ts': "import { user } from './user.js'\nconsole.log(user)",
+      'src/only-types.ts': "import type { id } from './id'\nexport type Id = typeof id",
+      'src/later.ts': "export const later = () => import('./id')",
+      'test/id.test.ts': "import { id } from '../src/id'",
+    }
+    await page.context().route('https://api.github.com/**', (r) => r.fulfill({ json: r.request().url().includes('/commits/')
+      ? { sha: 'a'.repeat(40), commit: { committer: { date: '2026-01-02T00:00:00Z' } } }
+      : { truncated: false, tree: Object.keys(files).map((path) => ({ path, mode: '100644', type: 'blob' })) } }))
+    await page.context().route('https://raw.githubusercontent.com/**', (r) => r.fulfill({ body: files[r.request().url().split('/').slice(6).join('/')] }))
+    await page.locator('#repo').fill('not a repo')
+    await page.locator('#try button').click()
+    await page.getByText('Paste a link like').waitFor()
+    await page.locator('#repo').fill('https://github.com/someone/toy.git')
+    await page.locator('#try button').click()
+    await page.getByRole('heading', { name: /holding up toy/ }).waitFor({ timeout: 60000 })
+    // Load it again as a shared link would, with the hooks this check needs.
+    await page.goto(`${url}?test&repo=someone/toy`)
+    await page.waitForFunction(() => window.lb, null, { timeout: 60000 })
+    const { graph, fragile } = await page.evaluate(() => ({ graph: { files: lb.graph.repo.files, load: [...lb.graph.load] }, fragile: lb.graph.repo.files[lb.fragile] }))
+    assert.equal(graph.files.length, 5, 'tests are left out')
+    assert.equal(fragile, 'src/id.ts')
+    assert.equal(graph.load[graph.files.indexOf('src/id.ts')], 2, 'types and on-demand imports do not count')
+    return page
+  },
   async 'a phone fits the words on the screen'() {
     const page = await open('?test', { width: 390, height: 844 })
     assert.ok(await page.evaluate(() => { const r = document.getElementById('go').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom < innerHeight * 0.5 }))

@@ -4,7 +4,13 @@ A codebase drawn as a city. Every tower is a file. Take one away, and every file
 
 ![Towers glowing orange as they collapse across a city at night, with the number 582](docs/collapse.png)
 
-In [opencode](https://github.com/anomalyco/opencode), `packages/schema/src/project-id.ts` is 10 lines long. Without it, 1,021 other files cannot load. That is 26.5% of the 3,847 source files.
+In [opencode](https://github.com/anomalyco/opencode), `packages/schema/src/project-id.ts` is 10 lines long. Without it, 1,021 other files cannot load. That is 26.5% of the 3,849 source files.
+
+## Try your own project
+
+Paste the link to any public JavaScript or TypeScript repo. Your browser reads it straight from GitHub, and the code is not sent anywhere else. `?repo=owner/name` in the address does the same, so you can share your city.
+
+GitHub lets each visitor look up about 30 repos an hour, and a city holds up to 7,000 files.
 
 Click any tower to see what rests on it, then knock it out. **Save video** films the collapse.
 
@@ -27,7 +33,7 @@ npm run dev
 
 You need Node 24. The compiled physics is included, so you don't need Blood unless you change it.
 
-To map another JavaScript or TypeScript repo, clone it and run:
+For a private repo, map a clone on your own computer, then open the page from `npm run dev`:
 
 ```sh
 npm run map -- ../some-clone owner/name public/opencode.json
@@ -38,7 +44,8 @@ npm run map -- ../some-clone owner/name public/opencode.json
 | Where | What |
 |---|---|
 | [`engine/`](engine/) | The spread and the physics, written in [Blood](https://github.com/anomalyco/blood) and compiled to a 12 KB WebAssembly file |
-| [`scripts/map.mjs`](scripts/map.mjs) | Reads a repo and writes down which files import which |
+| [`src/map.ts`](src/map.ts) | Reads a repo and works out which files need which. The page and `npm run map` share it |
+| [`src/github.ts`](src/github.ts) | Fetches a public repo from GitHub |
 | [`src/layout.ts`](src/layout.ts) | Turns packages into districts, folders into blocks and files into towers |
 | [`src/stage.ts`](src/stage.ts) | Draws it with three.js, straight from the physics engine's memory |
 
