@@ -7,14 +7,29 @@ body { color: var(--ink); font: 400 15px/1.5 'Geist Variable', system-ui, sans-s
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
 body::before { content: ''; position: fixed; z-index: 1; inset: 0 auto 0 0; width: 560px; pointer-events: none; background: linear-gradient(90deg, rgb(9 10 14 / .88), rgb(9 10 14 / .6) 55%, transparent); }
-#panel { position: fixed; z-index: 2; left: 36px; top: 36px; width: 320px; max-height: calc(100dvh - 72px); }
+#panel { overflow-y: auto; scrollbar-width: none; padding: 3px; margin: -3px; position: fixed; z-index: 2; left: 36px; top: 36px; width: 320px; max-height: calc(100dvh - 72px); }
 h1 { margin: 0 0 14px; font-size: 36px; line-height: 1.06; font-weight: 500; letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; }
 p { margin: 0 0 20px; color: var(--soft); text-wrap: pretty; overflow-wrap: anywhere; }
 .big { display: block; width: 100%; padding: 13px 16px; border-radius: 4px; background: var(--ink); color: #14161b; font-weight: 500; font-size: 16px; text-align: left; }
 .big small { display: block; font-size: 13px; font-weight: 400; color: #55585f; }
 .big:hover { background: #fff; }
-.link { margin-top: 10px; min-height: 40px; padding: 0; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
-h2 { margin: 30px 0 6px; font-size: 14px; font-weight: 500; }
+form { margin: 22px 0 0; }
+label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
+form div { display: flex; border: 1px solid rgb(241 239 234 / .34); border-radius: 4px; background: rgb(9 10 14 / .7); }
+form div:focus-within { border-color: var(--ink); }
+input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; -webkit-user-select: text; user-select: text; }
+input:focus { outline: none; }
+input::placeholder { color: #858995; }
+form button { padding: 0 16px; font-weight: 500; }
+form button:hover, .off { color: var(--mark); }
+form small { display: block; margin-top: 6px; font-size: 12.5px; color: var(--soft); }
+form small.off { color: var(--mark); }
+progress { display: block; width: 100%; height: 3px; margin: 0 0 14px; appearance: none; border: 0; background: var(--rule); }
+progress::-webkit-progress-bar { background: var(--rule); }
+progress::-webkit-progress-value { background: var(--mark); }
+progress::-moz-progress-bar { background: var(--mark); }
+.link { display: inline-block; margin-top: 10px; min-height: 40px; padding: 0; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
+h2 { margin: 24px 0 6px; font-size: 14px; font-weight: 500; }
 ol { margin: 0 0 20px; padding: 0; list-style: none; }
 ol button { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 8px 0; border-top: 1px solid var(--rule); font-size: 14px; text-align: left; }
 ol b { font-weight: 400; color: var(--soft); font-variant-numeric: tabular-nums; }

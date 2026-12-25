@@ -183,7 +183,8 @@ export class Stage {
     sun.shadow.bias = -0.0006
     sun.shadow.normalBias = 0.04
     this.scene.add(city, sun, new THREE.HemisphereLight('#5d6b92', '#1a1512', 1.0), this.flash, this.dust.mesh, this.beam)
-    this.beam.scale.y = 26
+    const slim = Math.min(1, 0.35 + size / 90)
+    this.beam.scale.set(slim, Math.min(26, size * 0.6 + 6), slim)
 
     this.controls = new OrbitControls(this.camera, canvas)
     this.controls.enableDamping = true
@@ -219,12 +220,12 @@ export class Stage {
   setBare(on: boolean) { this.bare = on; this.resize() }
   private fit() {
     const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), across = (innerWidth - this.left) / innerHeight
-    return Math.max((this.size * 0.74) / (half * across), (this.size * 0.5) / half)
+    return Math.max((this.size * 0.74) / (half * across), (this.size * 0.5) / half, 36)
   }
   /** Starts close to one tower, or shows the whole city. */
   look(at: { x: number; z: number } | null, speed = 1.6) {
     this.aim = at
-      ? { target: new THREE.Vector3(at.x, 1, at.z), distance: 34, phi: 1.12, speed }
+      ? { target: new THREE.Vector3(at.x, 1, at.z), distance: Math.min(34, this.fit() * 0.75), phi: 1.12, speed }
       : { target: new THREE.Vector3(0, 0, 0), distance: this.fit(), phi: 1.02, speed }
   }
   spin(on: boolean) { this.controls.autoRotate = on && !calm }
