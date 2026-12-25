@@ -1,0 +1,7 @@
+Package {
+    name: "collapse"
+    version: "0.1.0"
+    entry: "collapse.root"
+    caps: []
+    ffi: Ffi { symbols: ["lb_*"] }
+}

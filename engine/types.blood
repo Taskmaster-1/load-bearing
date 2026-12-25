@@ -1,0 +1,103 @@
+namespace collapse
+
+/// The ground is a square of GRID x GRID cells, each CELL units wide, centred on the origin.
+pub const GRID: i32 = 320
+pub const CELL: f32 = 0.5
+pub const GRAVITY: f32 = 15.0
+/// Seconds between one ring of dependents giving way and the next.
+pub const WAVE: f32 = 0.95
+
+pub const STANDING: i32 = 0
+pub const DOOMED: i32 = 1
+pub const DOWN: i32 = 2
+
+pub const FIXED: i32 = 0
+pub const LOOSE: i32 = 1
+pub const FALLING: i32 = 2
+pub const SETTLED: i32 = 3
+
+/// Every field is four bytes, so JavaScript can read these as one flat array.
+@repr(C)
+@derive(Copy, Eq, Show)
+pub struct Tower {
+    x: f32
+    z: f32
+    w: f32
+    d: f32
+    h: f32
+    first: i32
+    count: i32
+    state: i32
+    /// When it gives way, in seconds after the first one.
+    at: f32
+    /// How many imports away from the first one it is.
+    wave: i32
+}
+
+/// Where a piece is. This array goes to the graphics card as it is.
+@repr(C)
+@derive(Copy, Eq, Show)
+pub struct Pose {
+    x: f32
+    y: f32
+    z: f32
+    /// 0 while standing, 1 as it breaks loose, then cooling towards 0.01 as rubble.
+    heat: f32
+    qx: f32
+    qy: f32
+    qz: f32
+    qw: f32
+}
+
+@repr(C)
+@derive(Copy, Eq, Show)
+pub struct Move {
+    vx: f32
+    vy: f32
+    vz: f32
+    wx: f32
+    wy: f32
+    wz: f32
+    wait: f32
+    state: i32
+    /// Half the size of the piece, and its volume.
+    half: f32
+    volume: f32
+}
+
+@repr(C)
+@derive(Copy, Eq, Show)
+pub struct Sim {
+    time: f32
+    doomed: i32
+    down: i32
+    moving: i32
+    settled: i32
+    wave: i32
+}
+
+pub fn at(i: i32) -> u64 { i.to_u64() }
+
+@overflow(wrap)
+pub fn hash(a: i32, b: i32) -> u32 {
+    let h: u32 = a.to_u32() * 0x9E3779B1 + 0x7F4A7C15
+    h = (h ^ (h >> 15) ^ b.to_u32()) * 0x85EBCA77
+    h = (h ^ (h >> 13)) * 0xC2B2AE3D
+    h ^ (h >> 16)
+}
+
+/// The same piece always gets the same number, from 0 up to 1.
+pub fn chance(a: i32, b: i32) -> f32 { (hash(a, b) % 65536).to_i32().to_f32() / 65536.0 }
+
+/// The same, from -1 to 1.
+pub fn spread(a: i32, b: i32) -> f32 { chance(a, b) * 2.0 - 1.0 }
+
+/// The ground cell under a point, held inside the grid.
+pub fn cell_of(x: f32, z: f32) -> i32 {
+    let half = GRID.to_f32() * CELL * 0.5
+    let i = ((x + half) / CELL).to_i32()
+    let j = ((z + half) / CELL).to_i32()
+    clamp(j) * GRID + clamp(i)
+}
+
+fn clamp(i: i32) -> i32 { if i < 1 { 1 } else if i > GRID - 2 { GRID - 2 } else { i } }

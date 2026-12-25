@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Load Bearing</title>
+  <meta name="description" content="opencode as a city. Delete one file and watch everything that needs it fall down.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 6h24v7H4zM4 15h24v5H4z' fill='%238f939c'/><path d='M13 22h6v6h-6z' fill='%23ff5a1f'/></svg>">
+</head>
+<body>
+  <canvas id="stage" aria-label="A repo drawn as a city, one tower for each file"></canvas>
+  <main id="panel" aria-live="polite"></main>
+  <button id="rec" hidden>Stop recording</button>
+  <div id="tip" role="status" hidden></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

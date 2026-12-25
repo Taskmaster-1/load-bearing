@@ -1,0 +1,97 @@
+namespace collapse
+
+const TALL: i32 = 6
+
+struct Town { sim: Sim, towers: Vec<Tower>, poses: Vec<Pose>, moves: Vec<Move>, heap: Vec<f32>, solid: Vec<f32>, start: Vec<i32>, deps: Vec<i32>, queue: Vec<i32>, n: i32 }
+
+/// Towers in a row, six pieces high, where each one is needed by the next.
+fn Town.row(n: i32) -> Town {
+    let t = Town {
+        sim: Sim { time: 0.0, doomed: 0, down: 0, moving: 0, settled: 0, wave: 0 }
+        towers: Vec.filled<Tower>(at(n), Tower { x: 0.0, z: 0.0, w: 1.0, d: 1.0, h: 3.0, first: 0, count: TALL, state: STANDING, at: 0.0, wave: 0 })
+        poses: Vec.filled<Pose>(at(n * TALL), Pose { x: 0.0, y: 0.0, z: 0.0, heat: 0.0, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0 })
+        moves: Vec.filled<Move>(at(n * TALL), Move { vx: 0.0, vy: 0.0, vz: 0.0, wx: 0.0, wy: 0.0, wz: 0.0, wait: 0.0, state: FIXED, half: 0.25, volume: 0.1 })
+        heap: Vec.filled<f32>(at(GRID * GRID), 0.0)
+        solid: Vec.filled<f32>(at(GRID * GRID), 0.0)
+        start: Vec.filled<i32>(at(n + 1), n - 1)
+        deps: Vec.filled<i32>(at(n), 0)
+        queue: Vec.filled<i32>(at(n), 0)
+        n: n
+    }
+    for i in 0i32..n {
+        let w = t.towers[at(i)]
+        w.x = i.to_f32() * 2.0 - 10.0
+        w.first = i * TALL
+        t.towers[at(i)] = w
+        t.start[at(i)] = if i < n - 1 { i } else { n - 1 }
+        t.deps[at(i)] = i + 1
+        for k in 0i32..TALL {
+            let p = t.poses[at(i * TALL + k)]
+            p.x = w.x
+            p.y = k.to_f32() * 0.5 + 0.25
+            t.poses[at(i * TALL + k)] = p
+        }
+        stand(mut t.solid, w, w.h)
+    }
+    t
+}
+
+fn Town.knock(mut t: Town, first: i32) -> i32 {
+    doom(mut t.sim, mut t.towers, t.start, t.deps, mut t.queue, t.n, first)
+}
+
+fn Town.run(mut t: Town, steps: i32) {
+    for _ in 0..steps { step(mut t.sim, mut t.towers, t.n, mut t.poses, mut t.moves, t.n * TALL, mut t.heap, mut t.solid, 0.016) }
+}
+
+test "only the files that need the first one fall" {
+    let t = Town.row(8)
+    assert t.knock(5) == 3
+    t.run(900)
+    assert t.sim.down == 3
+    for i in 0i32..8 {
+        assert (t.towers[at(i)].state == DOWN) == (i >= 5)
+    }
+    for k in 0i32..5 * TALL { assert t.moves[at(k)].state == FIXED }
+}
+
+test "a longer chain gives way later" {
+    let t = Town.row(6)
+    let _ = t.knock(0)
+    for i in 0i32..6 { assert t.towers[at(i)].wave == i }
+}
+
+test "everything that falls comes to rest on the ground" {
+    let t = Town.row(8)
+    let _ = t.knock(0)
+    t.run(1500)
+    assert t.sim.moving == 0
+    assert t.sim.settled == 8 * TALL
+    for k in 0i32..8 * TALL { assert t.poses[at(k)].y > 0.2 && t.poses[at(k)].y < 4.0 }
+}
+
+test "a file in a circle of imports is only counted once" {
+    let t = Town.row(4)
+    // The last one is needed by the first, which closes the circle.
+    t.start[4] = 4
+    t.deps[3] = 0
+    assert t.knock(2) == 4
+}
+
+test "the same knock always falls the same way" {
+    let a = Town.row(6)
+    let b = Town.row(6)
+    let _ = a.knock(1)
+    let _ = b.knock(1)
+    a.run(400)
+    b.run(400)
+    assert a.poses == b.poses
+}
+
+test "the first ring waits, even if the city stood for a while" {
+    let t = Town.row(6)
+    t.run(600)
+    let _ = t.knock(0)
+    t.run(10)
+    assert t.sim.down == 1
+}

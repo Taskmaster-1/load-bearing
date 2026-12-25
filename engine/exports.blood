@@ -1,0 +1,20 @@
+namespace collapse
+
+@export("lb_stand")
+pub fn lb_stand(towers: [Tower], n: i32, mut solid: [f32]) {
+    for i in 0i32..n { stand(mut solid, towers[at(i)], towers[at(i)].h) }
+}
+
+@export("lb_doom")
+pub fn lb_doom(mut sim: Sim, mut towers: [Tower], start: [i32], deps: [i32], mut queue: [i32], n: i32, first: i32) -> i32 {
+    doom(mut sim, mut towers, start, deps, mut queue, n, first)
+}
+
+@export("lb_step")
+pub fn lb_step(mut sim: Sim, mut towers: [Tower], n: i32, mut poses: [Pose], mut moves: [Move], pieces: i32, mut heap: [f32], mut solid: [f32], dt: f32) {
+    step(mut sim, mut towers, n, mut poses, mut moves, pieces, mut heap, mut solid, dt)
+}
+
+/// Keeps every export alive, and lets the page check that it speaks the same layout.
+@export("lb_layout")
+pub fn root() -> i32 { 1 }
